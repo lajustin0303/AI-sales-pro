@@ -1,0 +1,433 @@
+import { useState, useRef, useMemo, useEffect } from "react";
+
+const P=["25/1","25/2","25/3","25/4","25/5","25/6","25/7","25/8","25/9","25/10","25/11","25/12","26/1","26/2"];
+const D={
+  K歌: {c:"#3b82f6",p:[194,79,42,60,54,51,61,51,60,43,44,41,77,506],e:[77,23,29,19,18,21,13,19,20,17,24,35,64,23]},
+  車用: {c:"#10b981",p:[0,0,0,0,0,0,0,21,8,15,7,11,0,0],e:[0,0,0,13,10,1,27,119,59,56,41,94,54,4]},
+  會議: {c:"#f59e0b",p:[1,0,0,1,0,0,3,2,1,1,0,2,0,0],e:[29,23,12,4,25,12,13,10,16,6,12,5,2,1]},
+  耳機: {c:"#8b5cf6",p:[0,0,0,0,0,0,0,0,0,0,0,0,0,0],e:[0,0,0,0,0,0,0,0,0,0,0,0,0,2]},
+};
+const LM={};
+Object.keys(D).forEach(l=>{LM[l]=D[l].p.map((v,i)=>v+D[l].e[i]);});
+const gM=P.map((_,i)=>Object.keys(D).reduce((s,l)=>s+LM[l][i],0));
+const gTot=gM.reduce((s,v)=>s+v,0);
+const physTot=Object.keys(D).reduce((s,l)=>s+D[l].p.reduce((a,v)=>a+v,0),0);
+const ecTot=Object.keys(D).reduce((s,l)=>s+D[l].e.reduce((a,v)=>a+v,0),0);
+const LT={};
+Object.keys(D).forEach(l=>{
+  const p=D[l].p,e=D[l].e;
+  LT[l]={實體:p.reduce((s,v)=>s+v,0),電商:e.reduce((s,v)=>s+v,0),
+    合計:p.reduce((s,v)=>s+v,0)+e.reduce((s,v)=>s+v,0),
+    y25實:p.slice(0,12).reduce((s,v)=>s+v,0),y25電:e.slice(0,12).reduce((s,v)=>s+v,0),
+    y26實:p.slice(12).reduce((s,v)=>s+v,0),y26電:e.slice(12).reduce((s,v)=>s+v,0)};
+});
+
+const CLIENTS=[
+  {n:"家樂福",d:"馬艾",mc:"蕭總",pm:"歐尼爾",ch:"",t:"實體",y:265,s:"成交",p:["K歌"]},
+  {n:"全國電子",d:"馬艾",mc:"蕭總",pm:"Alan",ch:"",t:"實體",y:171,s:"成交",p:["K歌"]},
+  {n:"燦坤",d:"馬艾",mc:"蕭總",pm:"Alan",ch:"",t:"實體",y:62,s:"成交",p:["K歌"]},
+  {n:"順發",d:"馬艾",mc:"蕭總",pm:"歐尼爾",ch:"",t:"實體",y:4,s:"成交",p:["K歌"]},
+  {n:"馬艾網路",d:"馬艾",mc:"蕭總",pm:"張家豪",ch:"",t:"實體",y:14,s:"成交",p:["K歌"]},
+  {n:"好市多",d:"建達",mc:"Sean",pm:"Will",ch:"Maxine",t:"實體",y:366,s:"成交",p:["K歌"],note:"2026/2月366台(K1M好市多版)"},
+  {n:"東隆",d:"建達",mc:"Sean",pm:"",ch:"",t:"實體",y:80,s:"成交",p:["K歌"]},
+  {n:"三井",d:"建達",mc:"Sean",pm:"",ch:"陳美如",t:"實體",y:3,s:"成交",p:["K歌"]},
+  {n:"希金",d:"建達",mc:"Sean",pm:"",ch:"",t:"實體",y:7,s:"成交",p:["K歌"]},
+  {n:"士展",d:"建達",mc:"Sean",pm:"",ch:"",t:"實體",y:1,s:"成交",p:["K歌"]},
+  {n:"大全聯",d:"直營",mc:"",pm:"",ch:"Emmett",t:"實體",y:50,s:"成交",p:["K歌"]},
+  {n:"車麗屋",d:"直營",mc:"",pm:"",ch:"陳凱文",t:"實體",y:66,s:"成交",p:["車用","K歌"]},
+  {n:"民視",d:"直營",mc:"",pm:"",ch:"Jessica",t:"實體",y:4,s:"成交",p:["K歌"]},
+  {n:"名展新竹",d:"直營",mc:"",pm:"智淵",ch:"Iris(網路)",t:"實體",y:42,s:"成交",p:["K歌","車用"]},
+  {n:"誠鴻音響",d:"直營",mc:"",pm:"廖經理",ch:"",t:"實體",y:28,s:"成交",p:["K歌","車用"]},
+  {n:"映象音響",d:"直營",mc:"",pm:"小娟姐",ch:"各門市",t:"實體",y:16,s:"成交",p:["K歌"],note:"中華路-小茹姐、Sogo-士賢、台中中友-林吉聰、台茂-阿興、高雄-田先生"},
+  {n:"概念音響",d:"直營",mc:"",pm:"理事長",ch:"",t:"實體",y:13,s:"成交",p:["K歌"]},
+  {n:"亞哥音響",d:"直營",mc:"",pm:"光哥",ch:"",t:"實體",y:14,s:"成交",p:["K歌"]},
+  {n:"澄名影音",d:"直營",mc:"",pm:"Shane",ch:"",t:"實體",y:3,s:"成交",p:["K歌"]},
+  {n:"柏格登",d:"直營",mc:"",pm:"劉昌沛",ch:"",t:"實體",y:3,s:"成交",p:["K歌"]},
+  {n:"元美電器",d:"直營",mc:"",pm:"陳皇吉",ch:"",t:"實體",y:5,s:"成交",p:["K歌"]},
+  {n:"三越音響",d:"直營",mc:"",pm:"呂小姐/王孝綱",ch:"",t:"實體",y:2,s:"成交",p:["K歌"],note:"總店-呂小姐、青埔-王孝綱"},
+  {n:"傑克音響",d:"直營",mc:"",pm:"黃信喨",ch:"",t:"實體",y:10,s:"成交",p:["K歌"]},
+  {n:"永悅電器",d:"直營",mc:"",pm:"葉永川",ch:"",t:"實體",y:12,s:"成交",p:["K歌"]},
+  {n:"智律音響",d:"直營",mc:"",pm:"張濱峰",ch:"",t:"實體",y:1,s:"成交",p:["K歌"]},
+  {n:"億立",d:"直營",mc:"",pm:"林信佑",ch:"",t:"實體",y:1,s:"成交",p:["K歌"]},
+  {n:"超泓影音",d:"直營",mc:"",pm:"李昆璟",ch:"",t:"實體",y:5,s:"成交",p:["K歌"]},
+  {n:"傑威爾",d:"直營",mc:"",pm:"周子傑",ch:"",t:"實體",y:1,s:"成交",p:["K歌"]},
+  {n:"奇享科技",d:"直營",mc:"",pm:"張修廷",ch:"",t:"實體",y:3,s:"成交",p:["K歌"]},
+  {n:"世華音響",d:"直營",mc:"",pm:"許崇禧",ch:"",t:"實體",y:1,s:"成交",p:["K歌"]},
+  {n:"德悅",d:"直營",mc:"",pm:"Angela",ch:"",t:"實體",y:1,s:"成交",p:["K歌"]},
+  {n:"皇銘電器",d:"直營",mc:"",pm:"鄭明煌",ch:"",t:"實體",y:3,s:"成交",p:["K歌"]},
+  {n:"瓦器",d:"直營",mc:"",pm:"Geoffery/鍾欣儒",ch:"",t:"實體",y:9,s:"成交",p:["K歌","車用"]},
+  {n:"富邦媒體(MOMO)",d:"直營",mc:"",pm:"冠文",ch:"",t:"電商",y:453,s:"成交",p:["K歌","車用","會議"]},
+  {n:"PChome",d:"直營",mc:"",pm:"梵偉",ch:"",t:"電商",y:103,s:"成交",p:["K歌","會議"]},
+  {n:"官網(含Jack/VeGa)",d:"直營",mc:"",pm:"",ch:"",t:"電商",y:206,s:"成交",p:["車用","K歌"]},
+  {n:"蝦皮",d:"直營",mc:"",pm:"手機(不固定)",ch:"",t:"電商",y:34,s:"成交",p:["車用","K歌"]},
+  {n:"Yahoo購物",d:"直營",mc:"",pm:"裕庭",ch:"",t:"電商",y:20,s:"成交",p:["K歌","會議"]},
+  {n:"Amazon",d:"直營",mc:"",pm:"",ch:"",t:"電商",y:34,s:"成交",p:["會議","耳機"],note:"會議機34台(1月20,2月9,3月5)；X-ear耳機2台(2026/2月)"},
+  {n:"中嘉寬頻",d:"直營",mc:"",pm:"Nini",ch:"",t:"實體",y:0,s:"洽談中",p:["K歌"],note:"預計2026/8月，200台 K1M標準版"},
+  {n:"好市多 Q3商機",d:"建達",mc:"Sean",pm:"Will",ch:"Maxine",t:"實體",y:0,s:"洽談中",p:["K歌"],note:"預計2026/9月，1,500台 K1M好市多版"},
+];
+
+const LC={K歌:"#3b82f6",車用:"#10b981",會議:"#f59e0b",耳機:"#8b5cf6"};
+const DC={馬艾:"#8b5cf6",建達:"#3b82f6",直營:"#64748b"};
+const bg="#060d1a",card="#0d1f38",bdr="#1e3a5f",tx="#e2e8f0",muted="#4a6080",sub="#94a3b8";
+
+const S={
+  app:{background:bg,minHeight:"100vh",color:tx,fontFamily:"'Noto Sans TC',sans-serif"},
+  hdr:{background:"#0a1628",borderBottom:`1px solid ${bdr}`,padding:"0 16px",display:"flex",alignItems:"center",height:50,gap:10},
+  nav:{display:"flex",padding:"0 12px",background:"#0a1628",borderBottom:"1px solid #0f2540",gap:2,overflowX:"auto"},
+  nb:a=>({padding:"9px 12px",border:"none",cursor:"pointer",fontSize:12,fontWeight:600,background:"transparent",color:a?"#60a5fa":muted,borderBottom:a?"2px solid #60a5fa":"2px solid transparent",fontFamily:"'Noto Sans TC',sans-serif",whiteSpace:"nowrap"}),
+  wrap:{padding:"12px 14px",maxWidth:1280,margin:"0 auto"},
+  cd:{background:card,border:`1px solid ${bdr}`,borderRadius:10,padding:"13px 15px",marginBottom:12},
+  kpi:{background:card,border:`1px solid ${bdr}`,borderRadius:10,padding:"10px 12px",flex:"1 1 130px",minWidth:0},
+  th:{textAlign:"left",padding:"7px 10px",fontSize:10,color:muted,fontWeight:700,textTransform:"uppercase",borderBottom:`1px solid ${bdr}`,whiteSpace:"nowrap"},
+  td:{padding:"8px 10px",fontSize:11,borderBottom:`1px solid ${bg}`,color:"#cbd5e1",verticalAlign:"middle"},
+  btn:{padding:"8px 14px",background:"linear-gradient(135deg,#1d4ed8,#0f766e)",border:"none",borderRadius:7,color:"#fff",fontWeight:700,cursor:"pointer",fontSize:12,fontFamily:"'Noto Sans TC',sans-serif"},
+  bsm:a=>({padding:"4px 9px",background:a?"#1e3a5f":"transparent",border:`1px solid ${bdr}`,borderRadius:5,color:a?"#60a5fa":muted,cursor:"pointer",fontSize:11,fontFamily:"'Noto Sans TC',sans-serif"}),
+  inp:{background:bg,border:`1px solid ${bdr}`,borderRadius:7,padding:"9px 11px",color:tx,fontSize:12,outline:"none",flex:1,fontFamily:"'Noto Sans TC',sans-serif"},
+  bub:u=>({maxWidth:"80%",padding:"9px 12px",borderRadius:u?"14px 14px 4px 14px":"14px 14px 14px 4px",background:u?"linear-gradient(135deg,#1d4ed8,#0f766e)":card,color:tx,fontSize:12,lineHeight:1.6,alignSelf:u?"flex-end":"flex-start",whiteSpace:"pre-wrap",wordBreak:"break-word"}),
+  bdg:c=>({background:c+"22",color:c,padding:"2px 7px",borderRadius:99,fontSize:10,fontWeight:700,whiteSpace:"nowrap"}),
+  chp:c=>({background:c+"22",color:c,padding:"1px 5px",borderRadius:99,fontSize:9,fontWeight:700,marginRight:2}),
+};
+
+function Spark({data,color}){
+  const max=Math.max(...data,1),W=80,h=26;
+  const pts=data.map((v,i)=>`${(i/(data.length-1))*W},${h-(v/max)*h}`).join(" ");
+  return <svg width={W} height={h} style={{overflow:"visible",flexShrink:0}}><polyline points={pts} fill="none" stroke={color} strokeWidth="1.5" opacity="0.9"/><polyline points={`0,${h} ${pts} ${W},${h}`} fill={color} fillOpacity="0.12" stroke="none"/></svg>;
+}
+
+export default function App(){
+  const [tab,setTab]=useState("dash");
+  const [cF,setCF]=useState("全部");
+  const [dF,setDF]=useState("全部");
+  const [exp,setExp]=useState(null);
+  const [msgs,setMsgs]=useState([{r:"a",c:`您好！我是您的 AI 銷售助理 👋\n\n14個月數據（2025/1~2026/2）：\n• 家用K歌：${LT.K歌.合計}台（實體${LT.K歌.實體}+電商${LT.K歌.電商}）\n• 車用麥克風：${LT.車用.合計}台（電商佔88%）\n• 會議機：${LT.會議.合計}台（含Amazon 34台）\n• 耳機：${LT.耳機.合計}台（Amazon X-ear）\n• 合計：${gTot}台\n\n潛在商機：好市多1,500台、中嘉寬頻200台\n\n有什麼我可以幫您分析的嗎？`}]);
+  const [inp,setInp]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [winW,setWinW]=useState(typeof window!=="undefined"?window.innerWidth:1200);
+  const chatEnd=useRef(null);
+  const fC=useMemo(()=>CLIENTS.filter(c=>(cF==="全部"||c.t===cF)&&(dF==="全部"||c.d===dF)),[cF,dF]);
+
+  useEffect(()=>{
+    const h=()=>setWinW(window.innerWidth);
+    window.addEventListener("resize",h);
+    return()=>window.removeEventListener("resize",h);
+  },[]);
+
+  const mob=winW<680;
+
+  async function chat(){
+    if(!inp.trim()||busy)return;
+    const m=inp.trim();setInp("");
+    const nm=[...msgs,{r:"u",c:m}];setMsgs(nm);setBusy(true);
+    try{
+      const sys=`你是B2B銷售AI助理，台灣消費電子品牌。家用K歌${LT.K歌.合計}台（實體${LT.K歌.實體}+電商${LT.K歌.電商}）；車用麥克風${LT.車用.合計}台（電商佔88%，8月爆發）；會議機${LT.會議.合計}台（含Amazon 34台）；耳機${LT.耳機.合計}台；合計${gTot}台。馬艾→家樂福(265,歐尼爾)、全國電子(171,Alan)、燦坤(62)、馬艾網路(張家豪)；窗口蕭總。建達→好市多(366台K1M,Maxine,Will)、東隆(80)、三井(陳美如)；窗口Sean。電商→MOMO(453,冠文)、PChome(103,梵偉)、官網系(206)、蝦皮(34)、Yahoo(裕庭)、Amazon(36台)。潛在：好市多2026/9月1,500台；中嘉寬頻2026/8月200台(Nini)。繁體中文，專業具體。`;
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:800,system:sys,
+          messages:nm.map(x=>({role:x.r==="u"?"user":"assistant",content:x.c}))})
+      });
+      if(!res.ok){
+        const err=await res.text();
+        setMsgs([...nm,{r:"a",c:"⚠️ 錯誤 "+res.status+": "+err.slice(0,100)}]);
+        setBusy(false);return;
+      }
+      const d=await res.json();
+      const reply=(d.content||[]).map(b=>b.text||"").join("")||"無法取得回應";
+      setMsgs([...nm,{r:"a",c:reply}]);
+    }catch(e){
+      setMsgs([...nm,{r:"a",c:"⚠️ 連線失敗: "+(e.message||String(e))}]);
+    }
+    setBusy(false);
+    setTimeout(()=>chatEnd.current?.scrollIntoView({behavior:"smooth"}),100);
+  }
+
+  const TABS=mob
+    ?[["dash","📊"],["clients","🏪"],["report","📋"],["chat","🤖"]]
+    :[["dash","📊 儀表板"],["clients","🏪 客戶"],["report","📋 報告"],["chat","🤖 AI 助理"]];
+
+  const lineKeys=Object.keys(D);
+
+  return(
+    <div style={S.app}>
+      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+      <div style={S.hdr}>
+        <span style={{fontSize:15,fontWeight:900,background:"linear-gradient(135deg,#60a5fa,#34d399)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",flexShrink:0}}>⚡ SalesAI Pro</span>
+        {!mob&&<span style={{color:"#2a4a6a",fontSize:10,borderLeft:`1px solid ${bdr}`,paddingLeft:10,marginLeft:4}}>台灣消費電子 B2B</span>}
+        <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:5}}>
+          <div style={{width:6,height:6,borderRadius:"50%",background:"#10b981",boxShadow:"0 0 6px #10b981"}}/>
+          <span style={{fontSize:10,color:muted}}>{mob?"2,291台":"2025/01–2026/02　"+gTot.toLocaleString()+"台"}</span>
+        </div>
+      </div>
+      <div style={S.nav}>{TABS.map(([id,lb])=><button key={id} style={S.nb(tab===id)} onClick={()=>setTab(id)}>{lb}</button>)}</div>
+      <div style={S.wrap}>
+
+        {tab==="dash"&&<>
+          <div style={{display:"flex",gap:8,marginBottom:12,flexWrap:"wrap"}}>
+            {[["14月總計",`${gTot.toLocaleString()}台`,"2025/1~2026/2","#60a5fa",gM],
+              ["家用K歌",`${LT.K歌.合計}台`,`實${LT.K歌.實體}+電${LT.K歌.電商}`,"#3b82f6",LM.K歌],
+              ["車用麥克風",`${LT.車用.合計}台`,"電商88%","#10b981",LM.車用],
+              ["會議機",`${LT.會議.合計}台`,"含Amazon","#f59e0b",LM.會議],
+              ["耳機(Amazon)",`${LT.耳機.合計}台`,"X-ear","#8b5cf6",LM.耳機],
+              ["2026/2月","587台","Costco 366台","#34d399",[...Array(12).fill(0),165,587]]
+            ].map(([l,v,s,c,data],i)=>(
+              <div key={i} style={{...S.kpi,display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+                <div style={{minWidth:0}}>
+                  <div style={{fontSize:9,color:muted,fontWeight:700,textTransform:"uppercase",letterSpacing:0.8,marginBottom:3}}>{l}</div>
+                  <div style={{fontSize:mob?16:19,fontWeight:900,color:c,lineHeight:1.1}}>{v}</div>
+                  <div style={{fontSize:9,color:muted,marginTop:2}}>{s}</div>
+                </div>
+                {!mob&&<Spark data={data} color={c}/>}
+              </div>
+            ))}
+          </div>
+
+          <div style={{display:"grid",gridTemplateColumns:mob?"1fr":"2fr 1fr",gap:12,marginBottom:12}}>
+            <div style={S.cd}>
+              <div style={{fontSize:12,fontWeight:700,color:tx,marginBottom:8}}>📈 14個月銷售趨勢</div>
+              <div style={{display:"flex",alignItems:"flex-end",gap:mob?2:3,height:mob?80:110,padding:"4px 0"}}>
+                {P.map((p,i)=>{
+                  const tot=gM[i],bH=Math.max((tot/Math.max(...gM,1))*(mob?70:95),tot>0?2:0),is26=i>=12;
+                  const vals={K歌:LM.K歌[i],車用:LM.車用[i],會議:LM.會議[i],耳機:LM.耳機[i]};
+                  return(
+                    <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+                      {!mob&&<span style={{fontSize:7,color:is26?"#34d399":muted,fontWeight:is26?700:400}}>{tot||""}</span>}
+                      <div style={{width:"100%",height:bH,display:"flex",flexDirection:"column-reverse",borderRadius:"2px 2px 0 0",overflow:"hidden",border:is26?"1px solid #10b98144":"none"}}>
+                        {[["#8b5cf6","耳機"],["#f59e0b","會議"],["#10b981","車用"],["#3b82f6","K歌"]].map(([c,k])=>vals[k]>0&&<div key={k} style={{width:"100%",flex:`0 0 ${(vals[k]/tot)*100}%`,background:c}}/>)}
+                      </div>
+                      <span style={{fontSize:mob?6:7,color:is26?"#34d399":muted,fontWeight:is26?700:400}}>{p}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{display:"flex",gap:8,marginTop:6,justifyContent:"center",flexWrap:"wrap"}}>
+                {[["#3b82f6","家用K歌"],["#10b981","車用"],["#f59e0b","會議機"],["#8b5cf6","耳機"],["#34d399","2026"]].map(([c,l])=>(
+                  <div key={l} style={{display:"flex",alignItems:"center",gap:3,fontSize:9,color:sub}}><div style={{width:7,height:7,borderRadius:2,background:c}}/>{l}</div>
+                ))}
+              </div>
+            </div>
+            <div style={S.cd}>
+              <div style={{fontSize:12,fontWeight:700,color:tx,marginBottom:8}}>🥧 產品線×通路</div>
+              {lineKeys.map(l=>{
+                const t=LT[l],pct=t.合計>0?Math.round(t.電商/t.合計*100):0;
+                return(
+                  <div key={l} style={{marginBottom:9}}>
+                    <div style={{display:"flex",justifyContent:"space-between",marginBottom:2}}>
+                      <span style={{fontSize:11,fontWeight:700,color:LC[l]}}>{l==="K歌"?"家用K歌":l==="車用"?"車用麥克風":l}</span>
+                      <span style={{fontSize:10,color:sub}}>{t.合計}台</span>
+                    </div>
+                    <div style={{height:5,background:"#0f2540",borderRadius:99,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,background:`linear-gradient(90deg,${LC[l]}88,${LC[l]})`,borderRadius:99}}/></div>
+                    <div style={{display:"flex",justifyContent:"space-between",marginTop:2}}>
+                      <span style={{fontSize:8,color:muted}}>實體{t.實體}</span>
+                      <span style={{fontSize:8,color:LC[l]}}>電商{pct}%({t.電商})</span>
+                    </div>
+                  </div>
+                );
+              })}
+              <div style={{borderTop:`1px solid ${bdr}`,paddingTop:8,display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
+                {[["實體","#60a5fa",physTot],["電商","#34d399",ecTot]].map(([l,c,v])=>(
+                  <div key={l} style={{background:bg,borderRadius:6,padding:"6px 8px",border:`1px solid ${bdr}`}}>
+                    <div style={{fontSize:8,color:muted,marginBottom:2}}>{l}合計</div>
+                    <div style={{fontSize:13,fontWeight:900,color:c}}>{v}台</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div style={{display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr",gap:12}}>
+            <div style={S.cd}>
+              <div style={{fontSize:12,fontWeight:700,color:"#3b82f6",marginBottom:8}}>🏠 家用K歌 主要通路</div>
+              {[["好市多(建達)",366,"#34d399","建達"],["家樂福(馬艾)",265,"#8b5cf6","馬艾"],["全國電子(馬艾)",171,"#8b5cf6","馬艾"],["富邦媒體(MOMO)",217,"#f59e0b","電商"],["東隆(建達)",80,"#3b82f6","建達"],["燦坤(馬艾)",62,"#8b5cf6","馬艾"],["大全聯",50,"#94a3b8","直營"],["名展新竹",42,"#94a3b8","直營"],["PChome",45,"#60a5fa","電商"],["車麗屋",13,"#94a3b8","直營"]].map(([n,v,c,t],i)=>(
+                <div key={i} style={{display:"flex",alignItems:"center",gap:7,padding:"3px 0",borderBottom:`1px solid ${bg}`}}>
+                  <span style={{fontSize:9,color:muted,width:12,textAlign:"right"}}>{i+1}</span>
+                  <div style={{flex:1}}>
+                    <div style={{display:"flex",justifyContent:"space-between"}}><span style={{fontSize:11,color:"#cbd5e1"}}>{n}</span><span style={{fontSize:11,fontWeight:700,color:c}}>{v}台</span></div>
+                    <div style={{height:2,background:"#0f2540",borderRadius:99,marginTop:2}}><div style={{height:"100%",width:`${(v/366)*100}%`,background:c,borderRadius:99}}/></div>
+                  </div>
+                  <span style={S.bdg(c)}>{t}</span>
+                </div>
+              ))}
+              <div style={{borderTop:`1px solid ${bdr}`,marginTop:8,paddingTop:8,display:"flex",flexDirection:"column",gap:5}}>
+                {[{line:"車用麥克風",c:"#10b981",best:"官網系(含Jack/VeGa)",v:206,note:"電商88%"},{line:"會議機",c:"#f59e0b",best:"富邦媒體(MOMO)",v:98,note:"電商58%"},{line:"耳機(X-ear)",c:"#8b5cf6",best:"Amazon",v:2,note:"新上市"}].map((r,i)=>(
+                  <div key={i} style={{display:"flex",alignItems:"center",gap:7,background:"#060d1a",borderRadius:7,padding:"5px 9px",border:`1px solid ${r.c}33`}}>
+                    <div style={{flex:1}}>
+                      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                        <span style={{fontSize:10,color:r.c,fontWeight:700}}>{r.line}</span>
+                        <span style={{fontSize:10,fontWeight:700,color:r.c}}>{r.v}台</span>
+                      </div>
+                      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:1}}>
+                        <span style={{fontSize:10,color:"#cbd5e1"}}>{r.best}</span>
+                        <span style={{fontSize:9,color:muted}}>{r.note}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:12}}>
+              <div style={{...S.cd,background:"linear-gradient(135deg,#052e16,#064e3b)",border:"1px solid #10b98133"}}>
+                <div style={{fontSize:12,fontWeight:700,color:tx,marginBottom:8}}>🚀 2026年開局爆發</div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
+                  {[["2026/1月","165台","#60a5fa"],["2026/2月","587台","#34d399"],["Costco","366台","#10b981"],["vs月均","▲351%","#34d399"]].map(([l,v,c])=>(
+                    <div key={l} style={{background:bg,borderRadius:7,padding:"7px 9px",border:`1px solid ${bdr}`}}>
+                      <div style={{fontSize:8,color:muted,marginBottom:2}}>{l}</div>
+                      <div style={{fontSize:14,fontWeight:900,color:c}}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div style={{...S.cd,border:"1px solid #f59e0b33"}}>
+                <div style={{fontSize:12,fontWeight:700,color:tx,marginBottom:8}}>💰 潛在商機</div>
+                {[{n:"好市多",q:"1,500台",p:"K1M好市多版",t:"2026/9月",c:"#34d399"},{n:"中嘉寬頻",q:"200台",p:"K1M標準版",t:"2026/8月",c:"#f59e0b"}].map((o,i)=>(
+                  <div key={i} style={{background:bg,borderRadius:8,padding:"9px 11px",marginBottom:i===0?8:0,border:`1px solid ${o.c}33`}}>
+                    <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
+                      <span style={{fontSize:12,fontWeight:700,color:o.c}}>{o.n}</span>
+                      <span style={{fontSize:15,fontWeight:900,color:o.c}}>{o.q}</span>
+                    </div>
+                    <div style={{fontSize:10,color:sub}}>{o.p}　｜　{o.t}</div>
+                  </div>
+                ))}
+                <div style={{marginTop:8,padding:"6px 9px",background:"#0f2540",borderRadius:6,display:"flex",justifyContent:"space-between"}}>
+                  <span style={{fontSize:11,color:sub}}>潛在合計</span>
+                  <span style={{fontSize:14,fontWeight:900,color:"#f59e0b"}}>1,700台</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>}
+
+        {tab==="clients"&&(
+          <div style={S.cd}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,flexWrap:"wrap",gap:8}}>
+              <span style={{fontSize:13,fontWeight:700,color:tx}}>🏪 客戶管理（{fC.length} 家）</span>
+              <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+                <div style={{display:"flex",gap:3}}>{["全部","實體","電商"].map(f=><button key={f} style={S.bsm(cF===f)} onClick={()=>setCF(f)}>{f}</button>)}</div>
+                <div style={{display:"flex",gap:3}}>{["全部","馬艾","建達","直營"].map(f=><button key={f} style={{...S.bsm(dF===f),borderColor:f==="全部"?bdr:DC[f]||bdr}} onClick={()=>setDF(f)}>{f}</button>)}</div>
+              </div>
+            </div>
+            <div style={{overflowX:"auto"}}>
+              <table style={{width:"100%",borderCollapse:"collapse",minWidth:mob?500:820}}>
+                <thead><tr>
+                  {(mob?["通路名稱","經銷商","PM","台數","狀態"]:["通路名稱","經銷商","我方窗口","對方PM","採購窗口","類型","台數","狀態","產品線"]).map(h=><th key={h} style={S.th}>{h}</th>)}
+                </tr></thead>
+                <tbody>
+                  {[...fC].sort((a,b)=>b.y-a.y).map((c,i)=>(
+                    <>
+                      <tr key={i} style={{cursor:"pointer"}} onClick={()=>setExp(exp===c.n?null:c.n)} onMouseEnter={e=>e.currentTarget.style.background=card} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                        <td style={{...S.td,fontWeight:700,color:tx}}>{c.n}{c.note&&<span style={{fontSize:8,color:"#f59e0b",marginLeft:4}}>●</span>}</td>
+                        <td style={S.td}><span style={S.bdg(DC[c.d]||"#64748b")}>{c.d}</span></td>
+                        {!mob&&<td style={{...S.td,color:sub}}>{c.mc||"─"}</td>}
+                        <td style={{...S.td,color:sub}}>{c.pm||"─"}</td>
+                        {!mob&&<td style={{...S.td,color:sub}}>{c.ch||"─"}</td>}
+                        {!mob&&<td style={S.td}><span style={S.bdg(c.t==="電商"?"#8b5cf6":"#3b82f6")}>{c.t}</span></td>}
+                        <td style={{...S.td,fontWeight:700,color:c.y>=300?"#34d399":c.y>=100?"#60a5fa":c.y>0?sub:muted}}>{c.y>0?`${c.y}台`:"─"}</td>
+                        <td style={S.td}><span style={S.bdg(c.s==="成交"?"#10b981":"#f59e0b")}>{c.s}</span></td>
+                        {!mob&&<td style={S.td}>{c.p.map(p=><span key={p} style={S.chp(LC[p]||"#64748b")}>{p}</span>)}</td>}
+                      </tr>
+                      {exp===c.n&&c.note&&<tr key={i+"n"}><td colSpan={mob?5:9} style={{...S.td,background:"#0a1628",padding:"6px 12px"}}><span style={{fontSize:10,color:"#f59e0b"}}>📌 {c.note}</span></td></tr>}
+                    </>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div style={{marginTop:6,fontSize:9,color:muted}}>● 點擊有黃點的列可展開備註</div>
+          </div>
+        )}
+
+        {tab==="report"&&(
+          <div style={S.cd}>
+            <div style={{marginBottom:14}}><span style={{fontSize:13,fontWeight:700,color:tx}}>📋 四大產品線全通路銷售報告 <span style={{fontSize:10,color:muted,fontWeight:400}}>2025/1~2026/2</span></span></div>
+            <div style={{marginBottom:14}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#60a5fa",marginBottom:8,borderLeft:"3px solid #60a5fa",paddingLeft:8}}>一、產品線結構總覽</div>
+              <div style={{fontSize:11,color:"#34d399",fontWeight:700,marginBottom:8}}>合計{gTot.toLocaleString()}台　實體{physTot}台 + 電商{ecTot}台　電商佔{Math.round(ecTot/gTot*100)}%</div>
+              <div style={{overflowX:"auto"}}>
+                <table style={{width:"100%",borderCollapse:"collapse",fontSize:11,minWidth:400}}>
+                  <thead><tr style={{background:"#1e3a5f"}}>{["產品線","實體","電商","合計","佔比","主要通路"].map(h=><th key={h} style={{padding:"6px 10px",color:"#e2e8f0",fontWeight:700,textAlign:"left",fontSize:10,whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {[{n:"家用K歌",c:"#3b82f6",l:"K歌",note:"家樂福/全國電子，MOMO"},{n:"車用麥克風",c:"#10b981",l:"車用",note:"官網/Jack，車麗屋"},{n:"會議機",c:"#f59e0b",l:"會議",note:"MOMO+Amazon"},{n:"耳機(X-ear)",c:"#8b5cf6",l:"耳機",note:"Amazon"}].map((r,i)=>{
+                      const t=LT[r.l];
+                      return <tr key={i} style={{borderBottom:"1px solid #0a1628"}}>
+                        <td style={{padding:"7px 10px",fontWeight:700,color:r.c}}>{r.n}</td>
+                        <td style={{padding:"7px 10px",color:"#cbd5e1"}}>{t.實體}</td>
+                        <td style={{padding:"7px 10px",color:"#cbd5e1"}}>{t.電商}</td>
+                        <td style={{padding:"7px 10px",fontWeight:700,color:r.c}}>{t.合計}</td>
+                        <td style={{padding:"7px 10px",fontWeight:700,color:t.電商/t.合計>0.8?"#34d399":"#cbd5e1"}}>{Math.round(t.電商/t.合計*100)}%</td>
+                        <td style={{padding:"7px 10px",color:"#94a3b8",fontSize:10}}>{r.note}</td>
+                      </tr>;
+                    })}
+                    <tr style={{background:"#1e3a5f"}}>
+                      {[["總計","#e2e8f0"],[physTot+"台","#60a5fa"],[ecTot+"台","#34d399"],[gTot+"台","#34d399"],[Math.round(ecTot/gTot*100)+"%","#e2e8f0"],["",""]].map(([v,c],i)=>(
+                        <td key={i} style={{padding:"7px 10px",fontWeight:700,color:c}}>{v}</td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div style={{marginBottom:14}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#60a5fa",marginBottom:8,borderLeft:"3px solid #60a5fa",paddingLeft:8}}>二、月度銷售總表</div>
+              <div style={{overflowX:"auto"}}>
+                <table style={{borderCollapse:"collapse",fontSize:10,minWidth:900}}>
+                  <thead><tr style={{background:"#1e3a5f"}}>
+                    <th style={{padding:"5px 8px",color:"#e2e8f0",fontWeight:700,textAlign:"left",whiteSpace:"nowrap",minWidth:80}}>產品線</th>
+                    {P.map((p,i)=><th key={i} style={{padding:"5px 5px",color:i>=12?"#34d399":"#e2e8f0",fontWeight:700,whiteSpace:"nowrap"}}>{p}</th>)}
+                    <th style={{padding:"5px 8px",color:"#e2e8f0",fontWeight:700}}>合計</th>
+                  </tr></thead>
+                  <tbody>
+                    {[{n:"家用K歌",c:"#3b82f6",l:"K歌"},{n:"  實體",c:"#3b82f6",arr:D.K歌.p},{n:"  電商",c:"#3b82f6",arr:D.K歌.e},{n:"車用麥克風",c:"#10b981",l:"車用"},{n:"  實體",c:"#10b981",arr:D.車用.p},{n:"  電商",c:"#10b981",arr:D.車用.e},{n:"會議機",c:"#f59e0b",l:"會議"},{n:"  實體",c:"#f59e0b",arr:D.會議.p},{n:"  電商",c:"#f59e0b",arr:D.會議.e},{n:"耳機(X-ear)",c:"#8b5cf6",arr:D.耳機.e}].map((r,i)=>{
+                      const arr=r.arr||(r.l?LM[r.l]:null);if(!arr)return null;
+                      const tot=arr.reduce((s,v)=>s+v,0),isSub=r.n.startsWith("  ");
+                      return <tr key={i} style={{borderBottom:"1px solid #0a1628",background:isSub?"#060d1a":"#0d1f38"}}>
+                        <td style={{padding:"4px 8px",color:isSub?muted:r.c,fontWeight:isSub?400:700,whiteSpace:"nowrap"}}>{r.n}</td>
+                        {arr.map((v,j)=><td key={j} style={{padding:"3px 5px",textAlign:"center",color:v>0?"#e2e8f0":muted,background:v>=50?"#453a00":v>=20?"#0a1f38":"transparent",fontWeight:v>=50?700:400}}>{v||"─"}</td>)}
+                        <td style={{padding:"4px 8px",textAlign:"center",fontWeight:700,color:r.c}}>{tot}</td>
+                      </tr>;
+                    })}
+                    <tr style={{background:"#1e3a5f"}}>
+                      <td style={{padding:"5px 8px",fontWeight:700,color:"#e2e8f0"}}>全線合計</td>
+                      {gM.map((v,i)=><td key={i} style={{padding:"3px 5px",textAlign:"center",fontWeight:700,color:i>=12?"#34d399":"#e2e8f0"}}>{v}</td>)}
+                      <td style={{padding:"5px 8px",textAlign:"center",fontWeight:700,color:"#34d399"}}>{gTot}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div style={{fontSize:9,color:muted,marginTop:4}}>黃底≥50台　藍底≥20台　綠色=2026年</div>
+            </div>
+            <div>
+              <div style={{fontSize:12,fontWeight:700,color:"#60a5fa",marginBottom:8,borderLeft:"3px solid #60a5fa",paddingLeft:8}}>三、重點洞察與策略建議</div>
+              {[{c:"#34d399",t:"1. 好市多大單 — 年度最大商機",d:"2026/2月366台K1M，2026/9月預計再進1,500台，需提前備料規劃。"},{c:"#10b981",t:"2. 車用麥克風 — 成長最亮眼",d:`全期${LT.車用.合計}台，電商佔${Math.round(LT.車用.電商/LT.車用.合計*100)}%，8月單月119台創高，建議擴大電商行銷。`},{c:"#f59e0b",t:"3. 會議機 + Amazon新通路",d:`電商佔${Math.round(LT.會議.電商/LT.會議.合計*100)}%，Amazon 2025年34台，建議擴大SKU。`},{c:"#8b5cf6",t:"4. 耳機（X-ear）Amazon新品",d:"2026/2月新上市2台，建議追蹤轉換率與客評。"},{c:"#60a5fa",t:"5. 中嘉寬頻潛在商機",d:"2026/8月預計200台K1M標準版，窗口Nini，需積極跟進。"}].map((r,i)=>(
+                <div key={i} style={{background:"#060d1a",border:`1px solid ${r.c}33`,borderRadius:7,padding:"9px 12px",marginBottom:7}}>
+                  <div style={{fontSize:11,fontWeight:700,color:r.c,marginBottom:3}}>{r.t}</div>
+                  <div style={{fontSize:11,color:"#94a3b8",lineHeight:1.6}}>{r.d}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab==="chat"&&(
+          <div style={S.cd}>
+            <div style={{fontSize:13,fontWeight:700,color:tx,marginBottom:10}}>🤖 AI 銷售助理</div>
+            <div style={{display:"flex",flexDirection:"column",height:mob?380:460,background:bg,border:`1px solid ${bdr}`,borderRadius:10,overflow:"hidden"}}>
+              <div style={{flex:1,overflowY:"auto",padding:12,display:"flex",flexDirection:"column",gap:8}}>
+                {msgs.map((m,i)=><div key={i} style={S.bub(m.r==="u")}>{m.c}</div>)}
+                {busy&&<div style={{...S.bub(false),color:muted}}>AI 思考中...</div>}
+                <div ref={chatEnd}/>
+              </div>
+              <div style={{display:"flex",gap:6,padding:10,borderTop:`1px solid ${bdr}`,background:"#0a1628"}}>
+                <input style={S.inp} value={inp} onChange={e=>setInp(e.target.value)} onKeyDown={e=>e.key==="Enter"&&chat()} placeholder="例：馬艾通路分析？好市多依賴風險？"/>
+                <button style={S.btn} onClick={chat} disabled={busy}>{busy?"...":"送出"}</button>
+              </div>
+            </div>
+            <div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:8}}>
+              {["馬艾通路分析","好市多依賴風險","車用麥克風成長","Amazon策略","2026下半年策略","中嘉寬頻洽談"].map(q=>(
+                <button key={q} style={{...S.bsm(false),fontSize:10}} onClick={()=>setInp(q)}>{q}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
